@@ -192,6 +192,7 @@ const seed=()=>{
 };
 let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D||!D.items)D=seed();else if(!D.v||D.v<7){if(D.set.pin==='1234')D.set.pin='8520';if(!D.set.theme)D.set.theme='gold';applyImgs(D.items);if(D.set.wa==='201559269203')D.set.wa='201091900416';D.v=7;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+if(!Array.isArray(D.zones))D.zones=[];
 const DB='https://studentcreditvet-default-rtdb.firebaseio.com/volt';/* رابط Firebase Realtime Database لو اتفعل، مثال: https://اسم-المشروع-default-rtdb.firebaseio.com */
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(D));if(view==='admin')pushMenu()};
 /* ---- حماية: تسجيل دخول Firebase Auth + تنظيف البيانات ---- */
@@ -217,14 +218,15 @@ const num=(v,a,b)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):a};
 const ID=/^[A-Za-z0-9_-]{1,40}$/;
 const safeImg=u=>{if(typeof u!=='string')return'';if(u.startsWith('bundle:')){const k=u.slice(7);return Object.prototype.hasOwnProperty.call(IMG,k)?IMG[k]:''}return(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)||/^https:\/\/[^\s"'<>\\]{1,500}$/.test(u))?u:''};
 const cleanItem=i=>(i&&ID.test(i.id||'')&&ID.test(i.cat||''))?{id:i.id,cat:i.cat,name:cl(i.name,80),desc:cl(i.desc,200),price:num(i.price,0,100000),img:safeImg(i.img),on:!!i.on}:null;
+const cleanZone=z=>(z&&ID.test(z.id||''))?{id:z.id,name:cl(z.name,60),fee:num(z.fee,0,1000)}:null;
 const cleanCat=c=>(c&&ID.test(c.id||''))?{id:c.id,name:cl(c.name,60)}:null;
 const cleanSet=(m,old)=>({...old,name:cl(m.name,60),slogan:cl(m.slogan,100),slogan2:cl(m.slogan2,100),phone:cl(m.phone,20),wa:cl(m.wa,20).replace(/\D/g,''),addr:cl(m.addr,200),hours:cl(m.hours,100),fee:num(m.fee,0,1000),min:num(m.min,0,100000),open:!!m.open,theme:['gold','ivory','fire','emerald'].includes(m.theme)?m.theme:'gold'});
-const cleanOrder=(o,k)=>({key:cl(k,40),no:Math.floor(num(o.no,0,9999999)),t:num(o.t,0,4e12),name:cl(o.name,80),phone:cl(o.phone,20),addr:cl(o.addr,300),note:cl(o.note,300),type:o.type==='pickup'?'pickup':'delivery',lines:Object.values(o.lines||{}).slice(0,50).map(l=>({name:cl(l&&l.name,80),price:num(l&&l.price,0,5000),q:Math.floor(num(l&&l.q,1,50))})),fee:num(o.fee,0,1000),total:num(o.total,0,100000),st:['new','prep','done','cancel'].includes(o.st)?o.st:'new'});
+const cleanOrder=(o,k)=>({key:cl(k,40),zone:cl(o.zone,80),no:Math.floor(num(o.no,0,9999999)),t:num(o.t,0,4e12),name:cl(o.name,80),phone:cl(o.phone,20),addr:cl(o.addr,300),note:cl(o.note,300),type:o.type==='pickup'?'pickup':'delivery',lines:Object.values(o.lines||{}).slice(0,50).map(l=>({name:cl(l&&l.name,80),price:num(l&&l.price,0,5000),q:Math.floor(num(l&&l.q,1,50))})),fee:num(o.fee,0,1000),total:num(o.total,0,100000),st:['new','prep','done','cancel'].includes(o.st)?o.st:'new'});
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-let _good=JSON.stringify({cats:D.cats,items:D.items,set:D.set});
+let _good=JSON.stringify({cats:D.cats,items:D.items,set:D.set,zones:D.zones});
 const bundleKey=img=>img?Object.keys(IMG).find(k=>IMG[k]===img):null;
-let _pt;function pushMenu(){if(!DB||!AUTH)return;clearTimeout(_pt);_pt=setTimeout(()=>{_pt=0;const set={...D.set};delete set.pin;const items=D.items.map(i=>{const k=bundleKey(i.img);return k?{...i,img:'bundle:'+k}:i});const snap=JSON.stringify({cats:D.cats,items:D.items,set:D.set});dbSend('/menu',{cats:D.cats,items,set},'PUT',true).then(()=>{_good=snap;window._lastPush=Date.now()}).catch(()=>{try{const g=JSON.parse(_good);D.cats=g.cats;D.items=g.items;D.set={...g.set,pin:D.set.pin};saveLocal();if(view==='admin')refresh();else renderShop()}catch(e){}toast('تعذر الحفظ على النت، رجّعت التعديل')})},150)}
-async function loadMenu(){if(!DB)return;if(_pt||Date.now()-(window._lastPush||0)<3000){clearTimeout(window._mr);window._mr=setTimeout(loadMenu,3500);return}try{const m=await dbGet('/menu');if(m&&m.items){const it=Object.values(m.items).map(cleanItem).filter(Boolean),ct=Object.values(m.cats||{}).map(cleanCat).filter(Boolean);if(!it.length||!ct.length)return;D.cats=ct;D.items=it;D.set=cleanSet(m.set||{},D.set);saveLocal();_good=JSON.stringify({cats:D.cats,items:D.items,set:D.set});if(view==='shop'){if(window._cartOpen)window._pend=1;else renderShop()}else if(view==='admin'&&sessionStorage.volt_ok==='1'&&!($('#m')&&$('#m').classList.contains('on'))){if(tab==='menu')aMenu();else if(tab==='cats')aCats()}}}catch(e){}}
+let _pt;function pushMenu(){if(!DB||!AUTH)return;clearTimeout(_pt);_pt=setTimeout(()=>{_pt=0;const set={...D.set};delete set.pin;const items=D.items.map(i=>{const k=bundleKey(i.img);return k?{...i,img:'bundle:'+k}:i});const snap=JSON.stringify({cats:D.cats,items:D.items,set:D.set,zones:D.zones});dbSend('/menu',{cats:D.cats,items,set,zones:D.zones},'PUT',true).then(()=>{_good=snap;window._lastPush=Date.now()}).catch(()=>{try{const g=JSON.parse(_good);D.cats=g.cats;D.items=g.items;D.zones=g.zones||[];D.set={...g.set,pin:D.set.pin};saveLocal();if(view==='admin')refresh();else renderShop()}catch(e){}toast('تعذر الحفظ على النت، رجّعت التعديل')})},150)}
+async function loadMenu(){if(!DB)return;if(_pt||Date.now()-(window._lastPush||0)<3000){clearTimeout(window._mr);window._mr=setTimeout(loadMenu,3500);return}try{const m=await dbGet('/menu');if(m&&m.items){const it=Object.values(m.items).map(cleanItem).filter(Boolean),ct=Object.values(m.cats||{}).map(cleanCat).filter(Boolean);if(!it.length||!ct.length)return;D.zones=Object.values(m.zones||{}).map(cleanZone).filter(Boolean);D.cats=ct;D.items=it;D.set=cleanSet(m.set||{},D.set);saveLocal();_good=JSON.stringify({cats:D.cats,items:D.items,set:D.set,zones:D.zones});if(view==='shop'){if(window._cartOpen)window._pend=1;else renderShop()}else if(view==='admin'&&sessionStorage.volt_ok==='1'&&!($('#m')&&$('#m').classList.contains('on'))){if(tab==='menu')aMenu();else if(tab==='cats')aCats()}}}catch(e){}}
 async function loadOrders(){if(!DB||!AUTH)return;try{const o=await dbGet('/orders',true);const prev=new Set(D.orders.map(x=>x.key).filter(Boolean));D.orders=Object.entries(o||{}).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>cleanOrder(v,k)).filter(x=>!_tomb.has(x.key)).map(x=>_pst[x.key]?{...x,st:_pst[x.key]}:x).sort((a,b)=>b.t-a.t);if(window._ol&&D.orders.some(x=>x.st==='new'&&!prev.has(x.key))){toast('🔔 طلب جديد');beep()}window._ol=1;if(view==='admin'&&tab==='orders'&&!$('#m.on'))aOrders()}catch(e){if(String(e.message)==='SESSION')renderAdmin()}}
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();c.close()},350)}catch(e){}}
 /* ---- مزامنة لحظية (Firebase REST streaming) مع احتياطي polling ---- */
@@ -255,6 +257,11 @@ function render(){applyTheme();view==='admin'?renderAdmin():renderShop()}
 /* ---------- SHOP ---------- */
 function cartCount(){return Object.values(cart).reduce((a,b)=>a+b,0)}
 function sub(){return Object.entries(cart).reduce((a,[id,q])=>a+(D.items.find(i=>i.id===id)?.price||0)*q,0)}
+function feeChips(){const z=D.zones;if(!z.length)return`<span class="chip">🛵 التوصيل ${money(D.set.fee)}</span>`;const f=z.map(x=>x.fee),mn=Math.min(...f),mx=Math.max(...f);return`<span class="chip">🛵 ${mn===mx?'التوصيل '+money(mn):'التوصيل من '+mn+' لـ '+money(mx)+' حسب المنطقة'}</span>`}
+let curZ=localStorage.volt_z||'';
+const curZone=()=>D.zones.find(z=>z.id===curZ);
+const curFee=()=>ordType!=='delivery'?0:D.zones.length?(curZone()?curZone().fee:0):+D.set.fee;
+function selZone(v){const g=i=>$('#'+i)?$('#'+i).value:'';localStorage.volt_n=g('fn');localStorage.volt_p=g('fp');localStorage.volt_a=g('fa');window._note=g('fno');curZ=v;localStorage.volt_z=v;openCart()}
 function itemHTML(i){
  const q=cart[i.id]||0;
  const im=i.img?`<img src="${i.img}" alt="">`:`<div class="ph">🍽</div>`;
@@ -267,7 +274,7 @@ function renderShop(){
  ${s.open?'':'<div class="closed">المطعم مغلق حالياً، الطلبات متوقفة مؤقتاً</div>'}
  <header><div class="logo">${LOGO}<span>VOLT</span></div><div class="sp"></div><a href="tel:${esc(s.phone)}" class="btn o s" style="text-decoration:none">📞 اتصل</a><button class="bs" aria-label="BS" onclick="goDesigner()" style="border:0;padding:0;background:none;cursor:pointer"><span>BS</span></button></header>
  <div class="hero"><img class="hl" src="${IMG.logo}" alt="VOLT"><div class="strip"><img src="${IMG.burger}"><img src="${IMG.crepe}"><img src="${IMG.pasta}"></div><p>${esc(s.slogan)}</p><small>${esc(s.slogan2)}</small>
- <div class="info"><span class="chip">📍 ${esc(s.addr)}</span><span class="chip">📞 ${esc(s.phone)}</span><span class="chip">🛵 التوصيل ${money(s.fee)}</span>${s.hours?`<span class="chip">🕒 ${esc(s.hours)}</span>`:''}</div></div>
+ <div class="info"><span class="chip">📍 ${esc(s.addr)}</span><span class="chip">📞 ${esc(s.phone)}</span>${feeChips()}${s.hours?`<span class="chip">🕒 ${esc(s.hours)}</span>`:''}</div></div>
  <div class="tabs">${cats.map(c=>`<button class="tab ${curCat===c.id?'on':''}" onclick="goCat('${c.id}')">${esc(c.name)}</button>`).join('')}</div>
  <main>${cats.map(c=>`<div class="sec" id="c_${c.id}"><h2>${esc(c.name)}</h2><div class="grid">${D.items.filter(i=>i.cat===c.id).map(itemHTML).join('')}</div></div>`).join('')}</main>
  <footer>${esc(s.name)} · ${esc(s.addr)}<br>للطلب والاستفسار: ${esc(s.phone)}</footer>
@@ -283,14 +290,15 @@ function openCart(){
  window._cartOpen=true;const s=D.set;
  const lines=Object.entries(cart).map(([id,q])=>[D.items.find(i=>i.id===id),q]).filter(x=>x[0]);
  if(!lines.length){closeM();return}
- const fee=ordType==='delivery'?+s.fee:0,t=sub()+fee;
+ const fee=curFee(),t=sub()+fee;
  $('#sh').innerHTML=`<h3>طلبك</h3>
  ${lines.map(([i,q])=>`<div class="row"><div>${esc(i.name)}<div class="ds" style="color:#9a9484">${money(i.price)}</div></div><div class="qty"><button onclick="chg('${i.id}',1)">+</button><b>${q}</b><button class="m" onclick="chg('${i.id}',-1)">−</button></div></div>`).join('')}
  <div class="seg" style="margin:12px 0"><button class="${ordType==='delivery'?'on':''}" onclick="ordType='delivery';openCart()">🛵 دليفري</button><button class="${ordType==='pickup'?'on':''}" onclick="ordType='pickup';openCart()">🏪 استلام من المطعم</button></div>
  <label>الاسم</label><input id="fn" value="${esc(localStorage.volt_n||'')}">
  <label>رقم الموبايل</label><input id="fp" type="tel" inputmode="tel" value="${esc(localStorage.volt_p||'')}">
+ ${ordType==='delivery'&&D.zones.length?`<label>منطقة التوصيل</label><select id="fz" onchange="selZone(this.value)"><option value="">اختار المنطقة</option>${D.zones.map(z=>`<option value="${z.id}" ${z.id===curZ?'selected':''}>${esc(z.name)} - ${money(z.fee)}</option>`).join('')}</select>`:''}
  ${ordType==='delivery'?`<label>العنوان بالتفصيل</label><textarea id="fa" rows="2">${esc(localStorage.volt_a||'')}</textarea>`:''}
- <label>ملاحظات (اختياري)</label><input id="fno">
+ <label>ملاحظات (اختياري)</label><input id="fno" value="${esc(window._note||'')}">
  <div class="row"><span>الأصناف</span><b>${money(sub())}</b></div>
  ${ordType==='delivery'?`<div class="row"><span>التوصيل</span><b>${money(fee)}</b></div>`:''}
  <div class="row tot"><span>الإجمالي</span><span class="gold">${money(t)}</span></div>
@@ -306,7 +314,7 @@ function buildMsg(o){
  return [`🔥 *${D.set.name}* 🔥`,`✨ ${D.set.slogan} ✨`,L,
  `🧾 *طلب جديد رقم #${o.no}*`,`🕒 ${d}`,L,
  `👤 *بيانات العميل*`,`▫️ الاسم: ${o.name}`,`▫️ الموبايل: ${o.phone}`,
- o.type==='delivery'?`🛵 الاستلام: دليفري\n📍 العنوان: ${o.addr}`:`🏪 الاستلام: من المطعم`,L,
+ o.type==='delivery'?`🛵 الاستلام: دليفري${o.zone?'\n🗺 المنطقة: '+o.zone:''}\n📍 العنوان: ${o.addr}`:`🏪 الاستلام: من المطعم`,L,
  `🍽 *الطلب*`,...o.lines.map((l,k)=>`${NUMS[k]||'▪️'} ${l.name}\n      ${l.q} × ${l.price} = *${l.q*l.price} ج*`),L,
  `💰 *الحساب*`,`▫️ الأصناف: ${sub} ج`,...(o.type==='delivery'?[`🛵 التوصيل: ${o.fee} ج`]:[]),`✅ *الإجمالي: ${o.total} ج*`,
  `💵 الدفع: كاش عند الاستلام`,...(o.note?[L,`📝 *ملاحظات*`,o.note]:[]),L,`🙏 شكراً لاختيارك ${D.set.name}`].join('\n')}
@@ -315,11 +323,12 @@ function place(){
  if(Date.now()-(+localStorage.volt_last||0)<30000){toast('استنى نص دقيقة قبل طلب جديد');return}
  if(!n||n.length>80||!/^[0-9+ ]{8,20}$/.test(p)){toast('اكتب الاسم ورقم موبايل صحيح');return}
  if(a.length>300||no.length>300){toast('النص طويل زيادة');return}
+ if(ordType==='delivery'&&D.zones.length&&!curZone()){toast('اختار منطقة التوصيل');return}
  if(ordType==='delivery'&&!a){toast('اكتب العنوان');return}
  localStorage.volt_last=Date.now();localStorage.volt_n=n;localStorage.volt_p=p;localStorage.volt_a=a;
  const lines=Object.entries(cart).map(([id,q])=>{const i=D.items.find(x=>x.id===id);return i&&{name:i.name,price:i.price,q}}).filter(Boolean);if(!lines.length||lines.length>30)return;
- const fee=ordType==='delivery'?+D.set.fee:0,total=sub()+fee;
- const o={no:Math.floor(Date.now()/1000)%1000000,t:Date.now(),name:n,phone:p,addr:a,note:no,type:ordType,lines,fee,total,st:'new'};
+ const zn=ordType==='delivery'&&curZone()?curZone().name:'';const fee=curFee(),total=sub()+fee;
+ const o={no:Math.floor(Date.now()/1000)%1000000,t:Date.now(),name:n,phone:p,addr:a,zone:zn,note:no,type:ordType,lines,fee,total,st:'new'};
  D.orders.unshift(o);save();if(DB)dbSend('/orders',(({key,...r})=>r)(o),'POST').catch(()=>{});
  const msg=buildMsg(o);
  cart={};closeM();renderShop();
@@ -350,14 +359,14 @@ function fullLogout(){closeStream('orders');AUTH=null;authSave();sessionStorage.
 function rulesText(){
  const E=String((AUTH&&AUTH.email)||'ADMIN_EMAIL_HERE').replace(/[^A-Za-z0-9._%+@-]/g,'');
  const A="auth!=null && auth.token.email==='"+E+"'";
- return JSON.stringify({rules:{".read":false,".write":false,volt:{menu:{".read":true,".write":A},orders:{".read":A,"$id":{".write":A+" || (!data.exists() && newData.exists())",".validate":"newData.hasChildren(['no','t','name','phone','type','lines','fee','total','st']) && (newData.child('st').val()==='new' || ("+A+"))",no:{".validate":"newData.isNumber()"},t:{".validate":"newData.isNumber()"},name:{".validate":"newData.isString() && newData.val().length>0 && newData.val().length<=80"},phone:{".validate":"newData.isString() && newData.val().length>=8 && newData.val().length<=20"},addr:{".validate":"newData.isString() && newData.val().length<=300"},note:{".validate":"newData.isString() && newData.val().length<=300"},type:{".validate":"newData.val()==='delivery' || newData.val()==='pickup'"},st:{".validate":"newData.val()==='new' || newData.val()==='prep' || newData.val()==='done' || newData.val()==='cancel'"},fee:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=1000"},total:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=100000"},lines:{"$i":{".validate":"$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['name','price','q'])",name:{".validate":"newData.isString() && newData.val().length<=80"},price:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=5000"},q:{".validate":"newData.isNumber() && newData.val()>=1 && newData.val()<=50"},"$o":{".validate":false}}},"$other":{".validate":false}}}}}})}
+ return JSON.stringify({rules:{".read":false,".write":false,volt:{menu:{".read":true,".write":A},orders:{".read":A,"$id":{".write":A+" || (!data.exists() && newData.exists())",".validate":"newData.hasChildren(['no','t','name','phone','type','lines','fee','total','st']) && (newData.child('st').val()==='new' || ("+A+"))",no:{".validate":"newData.isNumber()"},t:{".validate":"newData.isNumber()"},name:{".validate":"newData.isString() && newData.val().length>0 && newData.val().length<=80"},phone:{".validate":"newData.isString() && newData.val().length>=8 && newData.val().length<=20"},addr:{".validate":"newData.isString() && newData.val().length<=300"},note:{".validate":"newData.isString() && newData.val().length<=300"},zone:{".validate":"newData.isString() && newData.val().length<=80"},type:{".validate":"newData.val()==='delivery' || newData.val()==='pickup'"},st:{".validate":"newData.val()==='new' || newData.val()==='prep' || newData.val()==='done' || newData.val()==='cancel'"},fee:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=1000"},total:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=100000"},lines:{"$i":{".validate":"$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['name','price','q'])",name:{".validate":"newData.isString() && newData.val().length<=80"},price:{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=5000"},q:{".validate":"newData.isNumber() && newData.val()>=1 && newData.val()<=50"},"$o":{".validate":false}}},"$other":{".validate":false}}}}}})}
 function copyRules(){const t=$('#rl');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}toast('اتنسخت')}
 function refresh(){if(sessionStorage.volt_ok!=='1')return renderAdmin();if(tab==='menu'){const m=$('#m');if(m)m.classList.remove('on');aMenu()}else if(tab==='cats')aCats();else if(tab==='orders')aOrders();else renderAdmin()}
 const ST={new:'جديد',prep:'بيتحضر',done:'تم',cancel:'ملغي'};
 function aOrders(){
  $('#ab').innerHTML=(D.orders.length?'':'<div class="card">'+(DB?'لا توجد طلبات بعد.':'لا توجد طلبات. تنبيه: بدون ربط قاعدة بيانات الطلبات بتظهر هنا من نفس الجهاز بس، والباقي بيوصلك على واتساب.')+'</div>')+D.orders.map(o=>`<div class="card"><div class="row" style="border:0"><b>#${o.no} · ${esc(o.name)}</b><span class="badge ${o.st}">${ST[o.st]}</span></div>
  <div class="ds" style="color:#9a9484">${new Date(o.t).toLocaleString('ar-EG')} · ${o.type==='delivery'?'دليفري':'استلام'}</div>
- <div>📞 <a class="gold" href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${o.addr?`<div>📍 ${esc(o.addr)}</div>`:''}${o.note?`<div>📝 ${esc(o.note)}</div>`:''}
+ <div>📞 <a class="gold" href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>${o.zone?`<div>🗺 ${esc(o.zone)}</div>`:''}${o.addr?`<div>📍 ${esc(o.addr)}</div>`:''}${o.note?`<div>📝 ${esc(o.note)}</div>`:''}
  <div style="margin:8px 0">${o.lines.map(l=>`${esc(l.name)} × ${l.q}`).join('<br>')}</div><div class="tot gold">${money(o.total)} <small style="color:#9a9484">(توصيل ${o.fee})</small></div>
  <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn s o" onclick="ost(${o.no},'prep')">بيتحضر</button><button class="btn s" onclick="ost(${o.no},'done')">تم</button><button class="btn s d" onclick="ost(${o.no},'cancel')">إلغاء</button><button class="btn s o" onclick="odel(${o.no})">حذف</button></div></div>`).join('')}
 function ost(n,st){const o=D.orders.find(x=>x.no===n);if(!o)return;const old=o.st;o.st=st;saveLocal();aOrders();if(DB&&o.key){_pst[o.key]=st;dbSend('/orders/'+o.key,{st},'PATCH',true).then(()=>setTimeout(()=>{delete _pst[o.key]},5000)).catch(()=>{delete _pst[o.key];o.st=old;const cur=D.orders.find(x=>x.key===o.key);if(cur)cur.st=old;saveLocal();if(view==='admin'&&tab==='orders')aOrders();toast('تعذر حفظ الحالة، رجعتها')})}}
@@ -393,10 +402,15 @@ function addc(){const v=$('#nc').value.trim();if(!v)return;D.cats.push({id:'c'+D
 function aSet(){const s=D.set;
  $('#ab').innerHTML=`<div class="card"><label>اسم المطعم</label><input id="s1" value="${esc(s.name)}"><label>الشعار 1</label><input id="s2" value="${esc(s.slogan)}"><label>الشعار 2</label><input id="s3" value="${esc(s.slogan2)}"><label>العنوان</label><input id="s4" value="${esc(s.addr)}"><label>مواعيد العمل (اختياري)</label><input id="s5" value="${esc(s.hours)}">
  <div class="two"><div><label>رقم التليفون (للعرض فقط)</label><input id="s6" value="${esc(s.phone)}"></div><div><label>رقم استلام الطلبات على واتساب (بالكود الدولي)</label><input id="s7" value="${esc(s.wa)}"></div></div>
- <div class="two"><div><label>تكلفة التوصيل (ج)</label><input id="s8" type="number" value="${s.fee}"></div><div><label>رمز فتح الأدمن على الجهاز ده</label><input id="s9" value="${esc(s.pin)}"></div></div>
+ <div class="two"><div><label>تكلفة التوصيل الافتراضية (لو مفيش مناطق)</label><input id="s8" type="number" value="${s.fee}"></div><div><label>رمز فتح الأدمن على الجهاز ده</label><input id="s9" value="${esc(s.pin)}"></div></div>
  <label>شكل صفحة الزبائن</label><select id="s11" onchange="document.body.dataset.theme=this.value"><option value="gold" ${(s.theme||'gold')==='gold'?'selected':''}>أسود وذهبي (الحالي)</option><option value="ivory" ${(s.theme||'gold')==='ivory'?'selected':''}>كريمي فاتح فاخر</option><option value="fire" ${(s.theme||'gold')==='fire'?'selected':''}>ناري أحمر وبرتقالي</option><option value="emerald" ${(s.theme||'gold')==='emerald'?'selected':''}>زمردي داكن</option></select><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="s10" style="width:auto" ${s.open?'checked':''}> المطعم مفتوح (استقبال الطلبات)</label><br><button class="btn full" onclick="saveSet()">حفظ الإعدادات</button></div>
  <div class="card"><button class="btn o full" onclick="exp()">تصدير نسخة احتياطية</button><br><br><label>استرجاع نسخة</label><input type="file" accept=".json" onchange="imp(this)"><br><br><button class="btn d full" onclick="if(confirm('إرجاع المنيو الأصلي؟ الطلبات والتعديلات هتتمسح')){D=seed();save();renderAdmin()}">إرجاع المنيو الأصلي</button></div>`}
-const _aSet=aSet;aSet=function(){_aSet();$('#ab').insertAdjacentHTML('beforeend',`<div class="card"><b>🔒 الحماية</b><div class="ds" style="color:#9a9484;margin:6px 0">${AUTH?'داخل بحساب: '+esc(AUTH.email):'غير مسجل دخول'}<br>انسخ القواعد دي والصقها في Firebase، Realtime Database، Rules، ثم Publish.</div><textarea id="rl" readonly rows="8" style="direction:ltr;text-align:left;font-size:12px" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(rulesText())}</textarea><br><br><button class="btn o full" onclick="copyRules()">نسخ القواعد</button><br><br><button class="btn d full" onclick="fullLogout()">تسجيل خروج كامل من الجهاز</button></div>`)};
+function zonesRows(){return D.zones.length?D.zones.map((z,i)=>`<div class="two" style="grid-template-columns:2fr 1fr auto;margin-bottom:6px;align-items:center"><input value="${esc(z.name)}" onchange="zEdit(${i},'name',this.value)"><input type="number" inputmode="decimal" value="${z.fee}" onchange="zEdit(${i},'fee',this.value)"><button class="btn d s" onclick="delZone(${i})">حذف</button></div>`).join(''):'<div class="ds" style="color:#9a9484">مفيش مناطق. التوصيل بالسعر الافتراضي.</div>'}
+function zonesCard(){return`<div class="card"><b>🗺 مناطق التوصيل</b><div class="ds" style="color:#9a9484;margin:6px 0">لكل منطقة اسم وسعر. الزبون يختار منطقته والسعر يتحسب في الطلب ويظهر في الموقع.</div><div id="zl">${zonesRows()}</div><div class="two" style="grid-template-columns:2fr 1fr auto;align-items:center;margin-top:8px"><input id="zn" placeholder="اسم المنطقة"><input id="zf" type="number" inputmode="decimal" placeholder="السعر"><button class="btn s" onclick="addZone()">إضافة</button></div></div>`}
+function zEdit(i,k,v){const z=D.zones[i];if(!z)return;z[k]=k==='fee'?num(v,0,1000):cl(v,60);save()}
+function delZone(i){D.zones.splice(i,1);save();$('#zl').innerHTML=zonesRows()}
+function addZone(){const n=cl($('#zn').value,60).trim(),f=num($('#zf').value,0,1000);if(!n){toast('اكتب اسم المنطقة');return}D.zones.push({id:'z'+Date.now().toString(36)+Math.floor(Math.random()*1e3),name:n,fee:f});save();$('#zl').innerHTML=zonesRows();$('#zn').value='';$('#zf').value=''}
+const _aSet=aSet;aSet=function(){_aSet();$('#ab').insertAdjacentHTML('beforeend',zonesCard()+(AUTH?`<div class="card"><button class="btn d full" onclick="fullLogout()">تسجيل خروج كامل من الجهاز</button></div>`:''))};
 function applyTheme(){document.body.dataset.theme=(D.set&&D.set.theme)||'gold'}
 function saveSet(){const g=i=>$('#s'+i).value.trim();Object.assign(D.set,{name:g(1),slogan:g(2),slogan2:g(3),addr:g(4),hours:g(5),phone:g(6),wa:g(7).replace(/\D/g,''),fee:+g(8)||0,pin:g(9)||'8520',theme:$('#s11').value,open:$('#s10').checked});save();applyTheme();toast('تم الحفظ')}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='volt-backup.json';a.click()}
