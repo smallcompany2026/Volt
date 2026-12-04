@@ -263,10 +263,12 @@ setTimeout(()=>pushSub(true),4000);
 function askNotif(){try{if(!window.Notification){toast('غير مدعوم');return}Notification.requestPermission().then(()=>{notifState();updBadge();pushSub(false)})}catch(e){toast('غير مدعوم')}}
 let _dip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_dip=e;const b=document.getElementById('ib');if(b)b.style.display='block'});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{window._swr=r}).catch(()=>{});
-function bellSheet(){const sup=!!window.Notification,p=sup?Notification.permission:'';const m=$('#m'),sh=$('#sh');if(!m||!sh)return;sh.innerHTML=`<h3>🔔 التنبيهات</h3><p style="margin:8px 0;color:#9a9484">${!sup?'المتصفح ده مش بيدعم التنبيهات':p==='granted'?'✅ التنبيهات شغالة. هيجيلك إشعار لما يوصل طلب جديد والصفحة في الخلفية.':p==='denied'?'⛔ التنبيهات محظورة. افتح إعدادات المتصفح للموقع واسمح بالإشعارات.':'التنبيهات لسه مش مفعلة.'}</p><p style="margin:8px 0;color:#9a9484">طلبات جديدة: ${D.orders.filter(o=>o.st==='new').length}</p>${sup&&p==='default'?'<button class="btn full" onclick="askNotif();closeM()">تفعيل التنبيهات</button>':p==='granted'?'<button class="btn o full" onclick="pushSub(false);closeM()">ربط الإشعارات (لما التطبيق مقفول)</button>':''}<button class="btn o full" style="margin-top:8px" onclick="closeM()">إغلاق</button>`;m.classList.add('on')}
+function bellSheet(){const m=$('#m'),sh=$('#sh');if(!m||!sh)return;const L=D.orders.filter(o=>o.st==='new').sort((a,b)=>b.no-a.no);window._bellOpen=1;sh.innerHTML=`<h3>🔔 الطلبات الجديدة (${L.length})</h3>${L.length?L.map(ordCard).join(''):'<p style="margin:14px 0;color:#9a9484;text-align:center">مفيش طلبات جديدة دلوقتي</p>'}<button class="btn o full" style="margin-top:8px" onclick="closeM()">إغلاق</button>`;sh.style.maxHeight='85vh';sh.style.overflowY='auto';m.classList.add('on')}
+const _cM=closeM;closeM=function(){window._bellOpen=0;return _cM.apply(this,arguments)};
+const _ost=ost;ost=function(){const r=_ost.apply(this,arguments);setTimeout(()=>{if(window._bellOpen)bellSheet()},400);return r};
 function doInstall(){if(_dip){_dip.prompt();_dip=null}else toast('من قائمة المتصفح اختار: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية')}
 const _isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-function notifCard(){return`<div class="card"><b>📲 تثبيت كتطبيق</b><div class="ds" style="color:#9a9484;margin:6px 0">${_isApp()?'✅ التطبيق متثبت':'ثبّت فولت على موبايلك عشان يظهر كتطبيق بأيقونة وإشعارات.'}</div>${_isApp()?'':'<button class="btn full" id="ib" onclick="doInstall()">تثبيت التطبيق</button><div class="ds" style="color:#9a9484;margin-top:6px">آيفون: Safari، زر المشاركة، ثم إضافة إلى الشاشة الرئيسية.</div>'}</div><div class="card"><b>🔔 التنبيهات</b><div class="ds" style="color:#9a9484;margin:6px 0" id="nst"></div><button class="btn o full" onclick="askNotif()">تفعيل التنبيهات</button><div class="ds" style="color:#9a9484;margin-top:8px">التنبيه والرقم على أيقونة التطبيق بيشتغلوا لما الصفحة مفتوحة أو في الخلفية.</div></div>`}
+function notifCard(){return`<div class="card"><b>📲 تثبيت كتطبيق</b><div class="ds" style="color:#9a9484;margin:6px 0">${_isApp()?'✅ التطبيق متثبت':'ثبّت فولت على موبايلك عشان يظهر كتطبيق بأيقونة وإشعارات.'}</div>${_isApp()?'':'<button class="btn full" id="ib" onclick="doInstall()">تثبيت التطبيق</button><div class="ds" style="color:#9a9484;margin-top:6px">آيفون: Safari، زر المشاركة، ثم إضافة إلى الشاشة الرئيسية.</div>'}</div><div class="card"><b>🔔 التنبيهات</b><div class="ds" style="color:#9a9484;margin:6px 0" id="nst"></div><button class="btn o full" onclick="askNotif()">تفعيل التنبيهات</button><button class="btn full" style="margin-top:8px" onclick="pushSub(false)">ربط الإشعارات (لما التطبيق مقفول)</button><div class="ds" style="color:#9a9484;margin-top:8px">التنبيه والرقم على أيقونة التطبيق بيشتغلوا لما الصفحة مفتوحة أو في الخلفية.</div></div>`}
 function _oldNotifCard(){return`<div class="card"><b>🔔 التنبيهات</b><div class="ds" style="color:#9a9484;margin:6px 0" id="nst"></div><button class="btn o full" onclick="askNotif()">تفعيل التنبيهات</button><div class="ds" style="color:#9a9484;margin-top:8px">التنبيه والرقم على أيقونة التطبيق بيشتغلوا لما الصفحة مفتوحة أو في الخلفية. لو التطبيق مقفول تماما محتاج استضافة وخدمة إشعارات (خطوة لاحقة).</div></div>`}
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();c.close()},350)}catch(e){}}
 /* ---- مزامنة لحظية (Firebase REST streaming) مع احتياطي polling ---- */
@@ -420,26 +422,38 @@ function ordCard(o){
  <div class="sm"><div><span>المنتجات</span><span>${money(sub)}</span></div>${del?`<div><span>التوصيل</span><span>${money(o.fee)}</span></div>`:''}<div class="gt"><span>الإجمالي</span><span>${money(o.total)}</span></div></div>
  <div class="ac">${ac}</div></div></div>`}
 const _oex=new Set();let cashP='day';
-function aCash(){
+function cashSets(){
  const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
  const from={day:d0,week:d0-6*864e5,month:new Date(now.getFullYear(),now.getMonth(),1).getTime(),all:0}[cashP];
  const L=D.orders.filter(o=>o.t>=from&&o.st!=='cancel');
- const sum=a=>a.reduce((t,o)=>t+o.total,0),fees=a=>a.reduce((t,o)=>t+(o.type==='delivery'?o.fee:0),0);
- const dn=L.filter(o=>o.st==='done'),dl=dn.filter(o=>o.type==='delivery'),pk=dn.filter(o=>o.type==='pickup'),out=L.filter(o=>o.st==='out'),pend=L.filter(o=>o.st==='new'||o.st==='prep');
- const cr={};L.filter(o=>o.courier&&(o.st==='out'||o.st==='done')).forEach(o=>{const c=cr[o.courier]||(cr[o.courier]={n:0,done:0,out:0,fee:0,nd:0,no:0});c.n++;if(o.st==='done'){c.done+=o.total;c.nd++;c.fee+=o.fee}else{c.out+=o.total;c.no++}});
+ return{dn:L.filter(o=>o.st==='done'),dl:L.filter(o=>o.st==='done'&&o.type==='delivery'),pk:L.filter(o=>o.st==='done'&&o.type==='pickup'),out:L.filter(o=>o.st==='out'),pend:L.filter(o=>o.st==='new'||o.st==='prep'),L}}
+const _fd=o=>o.type==='delivery'?(o.fee||0):0,_food=o=>o.total-_fd(o);
+function cashD(k,arg){const S=cashSets();let L=[],t='';
+ if(k==='r_done'){L=S.dn;t='🏪 مبيعات الأكل المتحصلة'}else if(k==='r_pk'){L=S.pk;t='🏪 استلام من المطعم'}else if(k==='r_dl'){L=S.dl;t='🛵 أكل الدليفري (بدون رسوم)'}else if(k==='r_pend'){L=S.pend;t='⏳ لسه جديد أو بيتحضر'}
+ else if(k==='d_fee'){L=S.dl;t='🛵 رسوم التوصيل المتحصلة'}else if(k==='d_out'){L=S.out;t='🛵 فلوس لسه مع المناديب'}else if(k==='d_done'){L=S.dl;t='🛵 دليفري تم توصيله'}
+ else if(k==='c'){L=S.L.filter(o=>o.courier===arg&&(o.st==='out'||o.st==='done'));t='🛵 '+arg}
+ const food=k.startsWith('r_')||k==='r',fee=k==='d_fee';
+ const stl={new:'جديد',prep:'بيتحضر',out:'مع المندوب',done:'تم'};
+ const val=o=>fee?_fd(o):food?_food(o):o.total;
+ const tot=L.reduce((a,o)=>a+val(o),0);
+ $('#sh').innerHTML=`<h3>${t}</h3><div style="font-size:26px;font-weight:800;color:var(--gold,#e8c35a);margin:6px 0">${money(tot)} <small style="font-size:13px;color:#9a9484">${L.length} طلب</small></div><div style="max-height:55vh;overflow-y:auto">${L.length?L.slice().sort((a,b)=>b.t-a.t).map(o=>`<div class="card" style="padding:10px;margin:6px 0"><div style="display:flex;justify-content:space-between"><b>#${o.no} ${esc(o.name||'')}</b><b>${money(val(o))}</b></div><div class="ds" style="color:#9a9484;font-size:12px;margin-top:4px">${o.type==='delivery'?'🛵 دليفري':'🏪 استلام'} • ${stl[o.st]||''}${o.courier?' • '+esc(o.courier):''}${o.type==='delivery'?` • أكل ${money(_food(o))} + توصيل ${money(_fd(o))}`:''}</div></div>`).join(''):'<p style="color:#9a9484;text-align:center;margin:14px 0">مفيش طلبات</p>'}</div><button class="btn o full" style="margin-top:8px" onclick="closeM()">إغلاق</button>`;$('#m').classList.add('on')}
+function aCash(){
+ const S=cashSets(),{dn,dl,pk,out,pend,L}=S;
+ const sf=a=>a.reduce((t,o)=>t+_food(o),0),st=a=>a.reduce((t,o)=>t+o.total,0),sfee=a=>a.reduce((t,o)=>t+_fd(o),0);
+ const cr={};L.filter(o=>o.courier&&(o.st==='out'||o.st==='done')).forEach(o=>{const c=cr[o.courier]||(cr[o.courier]={done:0,out:0,fee:0,n:0});c.n++;if(o.st==='done'){c.done+=o.total;c.fee+=_fd(o)}else c.out+=o.total});
  const rows=Object.entries(cr).sort((a,b)=>(b[1].done+b[1].out)-(a[1].done+a[1].out));
  const P=[['day','اليوم'],['week','٧ أيام'],['month','الشهر'],['all','الكل']];
+ const C=(k,l,v,n,w,a)=>`<div class="c${w?' w':''}" style="cursor:pointer" onclick="cashD('${k}'${a?`,'${esc(a).replace(/'/g,"")}'`:''})"><small>${l}</small><b>${v}</b><small>${n} ›</small></div>`;
+ const H=t=>`<div style="font-weight:800;font-size:16px;margin:16px 4px 8px">${t}</div>`;
  $('#ab').innerHTML=`<div class="pr">${P.map(([k,l])=>`<button class="${cashP===k?'on':''}" onclick="cashP='${k}';aCash()">${l}</button>`).join('')}</div>
- <div class="cs"><div class="c w"><small>✅ الداخل فعلا (طلبات تمت)</small><b>${money(sum(dn))}</b> <small style="display:inline">${dn.length} طلب</small></div>
- <div class="c"><small>🛵 دليفري (تم)</small><b>${money(sum(dl))}</b><small>${dl.length} طلب</small></div>
- <div class="c"><small>🏪 استلام (تم)</small><b>${money(sum(pk))}</b><small>${pk.length} طلب</small></div>
- <div class="c"><small>رسوم التوصيل (تم)</small><b>${money(fees(dn))}</b><small>من إجمالي الدليفري</small></div>
- <div class="c"><small>المنتجات بدون توصيل</small><b>${money(sum(dn)-fees(dn))}</b></div>
- <div class="c"><small>🛵 مع المندوب (لسه)</small><b>${money(sum(out))}</b><small>${out.length} طلب</small></div>
- <div class="c"><small>⏳ جديد/بيتحضر</small><b>${money(sum(pend))}</b><small>${pend.length} طلب</small></div></div>
- <div class="card"><b>🛵 حساب المناديب</b>${rows.length?`<table class="ct"><tr><th>المندوب</th><th>تم</th><th>لسه معاه</th><th>رسوم</th></tr>${rows.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${money(c.done)}<br><small style="color:#9a9484">${c.nd} طلب</small></td><td>${money(c.out)}<br><small style="color:#9a9484">${c.no} طلب</small></td><td>${money(c.fee)}</td></tr>`).join('')}</table>`:'<div class="ds" style="color:#9a9484;margin-top:6px">مفيش طلبات اتبعتت مع مندوب في الفترة دي.</div>'}</div>
- <div class="ds" style="color:#9a9484;padding:0 4px 8px">المبلغ بيتحسب على وقت الطلب، والملغي مش محسوب. الداخل فعلا = الطلبات اللي اتدوس عليها "تم".</div>`}
-function togO(n){if(_oex.has(n))_oex.delete(n);else _oex.add(n);if(view==='admin')aOrders()}
+ ${H('🏪 حساب المطعم (الأكل بس، من غير التوصيل)')}
+ <div class="cs">${C('r_done','✅ مبيعات الأكل المتحصلة',money(sf(dn)),dn.length+' طلب تم',1)}${C('r_pk','استلام من المطعم',money(sf(pk)),pk.length+' طلب')}${C('r_dl','أكل الدليفري',money(sf(dl)),dl.length+' طلب')}${C('r_pend','⏳ لسه جديد/بيتحضر',money(sf(pend)),pend.length+' طلب')}</div>
+ ${H('🛵 حساب الدليفري')}
+ <div class="cs">${C('d_fee','✅ رسوم التوصيل المتحصلة',money(sfee(dl)),dl.length+' طلب تم',1)}${C('d_out','🛵 فلوس لسه مع المناديب',money(st(out)),out.length+' طلب')}${C('d_done','دليفري تم (أكل + توصيل)',money(st(dl)),dl.length+' طلب')}</div>
+ ${rows.length?H('المناديب')+`<div class="cs">${rows.map(([n,c])=>C('c',esc(n),money(c.out),'تم '+money(c.done)+' • رسوم '+money(c.fee),0,n)).join('')}</div>`:''}
+ <div class="card" style="margin-top:12px"><small style="color:#9a9484">الإجمالي الداخل فعلا (مطعم + توصيل)</small><div style="font-size:24px;font-weight:800">${money(st(dn))}</div></div>
+ <div class="ds" style="color:#9a9484;padding:0 4px 8px">دوس على أي كارت تشوف تفاصيله. الملغي مش محسوب. المتحصل = الطلبات اللي اتدوس عليها "تم". الرقم الصغير في كروت المناديب = لسه معاه.</div>`}
+function togO(n){if(_oex.has(n))_oex.delete(n);else _oex.add(n);if(window._bellOpen)bellSheet();else if(view==='admin')aOrders()}
 function aOrders(){
  if(tab==='cash')return aCash();
  const list=D.orders.filter(o=>tab==='out'?o.st==='out':o.st!=='out');
